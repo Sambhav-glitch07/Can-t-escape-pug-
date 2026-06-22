@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>A PUG YOU CAN'T ESCAPE</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Creepster&family=Nosifer&family=Special+Elite&display=swap');
+
+  body {
+    margin: 0;
+    padding: 0;
+    background-color: #030000;
+    color: #fff;
+    font-family: 'Special Elite', monospace;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none; 
+  }
+
+  /* -------------------------------------- */
+  /* CREEPY VISUAL OVERLAYS                 */
+  /* -------------------------------------- */
+  
+  /* TV Static / Grain Overlay */
+  .noise {
+    position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+    pointer-events: none; z-index: 5;
+    background: url('data:image/svg+xml,%3Csvg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"%3E%3Cfilter id="noiseFilter"%3E%3CfeTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" stitchTiles="stitch"/%3E%3C/filter%3E%3Crect width="100%25" height="100%25" filter="url(%23noiseFilter)"/%3E%3C/svg%3E');
+    opacity: 0.15;
+  }
+
+  /* Pulsating Blood Vignette */
+  .vignette {
+    position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+    pointer-events: none; z-index: 6;
+    background: radial-gradient(circle at center, transparent 20%, rgba(50, 0, 0, 0.6) 70%, #000 100%);
+    animation: breathe 4s infinite alternate;
+  }
+
+  @keyframes breathe {
+    0% { opacity: 0.7; }
+    100% { opacity: 1; box-shadow: inset 0 0 100px #300; }
+  }
+
+  /* -------------------------------------- */
+  /* UI ELEMENTS                            */
+  /* -------------------------------------- */
+  #gameUI {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    z-index: 10;
+    pointer-events: none;
+  }
+
+  #timer {
+    font-family: 'Nosifer', cursive;
+    font-size: 30px;
+    color: #cc0000;
+    text-shadow: 2px 2px 5px #000;
+  }
+
+  #pugCount {
+    font-size: 20px;
+    font-weight: bold;
+    color: #555;
+    margin-top: 10px;
+    letter-spacing: 2px;
+  }
+
+  /* WATERMARK */
+  #watermark {
+    position: fixed;
+    bottom: 15px;
+    right: 20px;
+    font-size: 18px;
+    color: rgba(204, 0, 0, 0.5);
+    z-index: 1000;
+    pointer-events: none;
+    letter-spacing: 3px;
+    text-shadow: 0 0 10px rgba(204, 0, 0, 0.8);
+    font-family: 'Special Elite', monospace;
+  }
+
+  #menuScreen, #deathScreen {
+    position: absolute;
+    top: 0; left: 0; width: 100vw; height: 100vh;
+    background: rgba(0, 0, 0, 0.85);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 100;
+  }
+
+  h1 {
+    font-family: 'Nosifer', cursive;
+    font-size: 50px;
+    color: #990000;
+    margin: 0;
+    text-align: center;
+    text-shadow: 0 0 20px #ff0000;
+    line-height: 1.2;
+    animation: glitch 3s infinite;
+  }
+
+  @keyframes glitch {
+    0%, 100% { transform: translate(0); text-shadow: 0 0 20px #ff0000; }
+    20% { transform: translate(-2px, 2px); text-shadow: -2px 0 #fff, 2px 0 #ff0000; }
+    21% { transform: translate(0); text-shadow: 0 0 20px #ff0000; }
+    80% { transform: translate(2px, -2px); text-shadow: 2px 0 #00f, -2px 0 #ff0000; }
+    81% { transform: translate(0); text-shadow: 0 0 20px #ff0000; }
+  }
+
+  p.subtitle {
+    font-size: 20px;
+    color: #aaa;
+    margin-top: 30px;
+    margin-bottom: 50px;
+    text-align: center;
+    max-width: 80%;
+  }
+
+  .btn {
+    background: transparent;
+    color: #cc0000;
+    border: 1px solid #cc0000;
+    padding: 15px 40px;
+    font-family: 'Creepster', cursive;
+    font-size: 35px;
+    letter-spacing: 5px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: inset 0 0 10px rgba(204, 0, 0, 0.2);
+  }
+
+  .btn:hover {
+    background: rgba(204, 0, 0, 0.2);
+    box-shadow: inset 0 0 20px rgba(204, 0, 0, 0.8), 0 0 20px rgba(204, 0, 0, 0.8);
+    text-shadow: 0 0 10px #fff;
+  }
+
+  .btn:active { transform: scale(0.95); }
+
+  canvas {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+    z-index: 1;
+  }
+
+</style>
+</head>
+<body>
+
+<!-- HORROR OVERLAYS -->
+<div class="noise"></div>
+<div class="vignette"></div>
+<div id="watermark">GAME BY SAMBHAV</div>
+
+<!-- GAME UI -->
+<div id="gameUI" style="display: none;">
+  <div id="timer">0.00</div>
+  <div id="pugCount">HOUNDS: 1</div>
+</div>
+
+<!-- START SCREEN -->
+<div id="menuScreen">
+  <h1>A PUG YOU CAN'T<br>ESCAPE</h1>
+  <p class="subtitle">It is hunting you.<br>Drag to run. Break its ankles. Survive.</p>
+  <button class="btn" id="startBtn">FLEE</button>
+</div>
+
+<!-- DEATH SCREEN -->
+<div id="deathScreen" style="display: none;">
+  <h1 style="font-size: 70px;">IT CAUGHT YOU</h1>
+  <p class="subtitle" id="finalScore" style="color: #fff; font-size: 28px;">Time alive: 0.00s</p>
+  <button class="btn" id="restartBtn">TRY AGAIN</button>
+</div>
+
+<canvas id="gameCanvas"></canvas>
+
+<script>
+  // --- CREEPY AUDIO ENGINE ---
+  let audioCtx;
+  let heartbeatLFO, droneFilter, mainGain;
+
+  function startHorrorAudio() {
+    if (audioCtx) return; // Prevent multiple contexts
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContext) return;
+    
+    audioCtx = new AudioContext();
+
+    // Create two slightly out-of-tune sawtooth waves for an unsettling, pulsing drone
+    const osc1 = audioCtx.createOscillator();
+    const osc2 = audioCtx.createOscillator();
+    osc1.type = 'sawtooth';
+    osc2.type = 'sawtooth';
+    osc1.frequency.value = 45; // Deep bass rumble
+    osc2.frequency.value = 47; // 2Hz dissonance beating
+
+    droneFilter = audioCtx.createBiquadFilter();
+    droneFilter.type = 'lowpass';
+    droneFilter.frequency.value = 200;
+
+    // Heartbeat Pulse Generator
+    heartbeatLFO = audioCtx.createOscillator();
+    heartbeatLFO.type = 'sine';
+    heartbeatLFO.frequency.value = 1.2; // Initial heartbeat speed
+    
+    const lfoGain = audioCtx.createGain();
+    lfoGain.gain.value = 150;
+    
+    heartbeatLFO.connect(lfoGain);
+    lfoGain.connect(droneFilter.frequency); // Modulate filter cutoff with heartbeat
+
+    mainGain = audioCtx.createGain();
+    mainGain.gain.value = 0.1; // Master volume
+
+    osc1.connect(droneFilter);
+    osc2.connect(droneFilter);
+    droneFilter.connect(mainGain);
+    mainGain.connect(audioCtx.destination);
+
+    osc1.start();
+    osc2.start();
+    heartbeatLFO.start();
+  }
+
+  // --- GAME SETUP ---
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  
+  function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // Preload real pug photo
+  const pugImg = new Image();
+  pugImg.src = 'https://images.unsplash.com/photo-1529927066849-79b791a69825?auto=format&fit=crop&w=200&q=80';
+  let imageLoaded = false;
+  pugImg.onload = () => { imageLoaded = true; };
+
+  let gameState = 'MENU'; 
+  let startTime = 0;
+  let survivalTime = 0;
+  let pugSpawnTimer = 0;
+  let jitterOffset = 0;
+
+  let player = {
+    x: canvas.width / 2,
+    y: canvas.height / 2,
+    radius: 12,
+    targetX: canvas.width / 2,
+    targetY: canvas.height / 2
+  };
+
+  let pugs = [];
+
+  function spawnPug(isFirst = false) {
+    let px, py;
+    if (Math.random() > 0.5) {
+        px = Math.random() > 0.5 ? -100 : canvas.width + 100;
+        py = Math.random() * canvas.height;
+    } else {
+        px = Math.random() * canvas.width;
+        py = Math.random() > 0.5 ? -100 : canvas.height + 100;
+    }
+
+    pugs.push({
+      x: px, y: py, vx: 0, vy: 0,
+      baseAccel: isFirst ? 0.35 : 0.45 + (Math.random() * 0.3),
+      friction: 0.96, radius: 25, trail: []
+    });
+
+    document.getElementById('pugCount').innerText = `HOUNDS: ${pugs.length}`;
+  }
+
+  function updateTarget(e) {
+    if (gameState !== 'PLAYING') return;
+    let clientX, clientY;
+    if (e.touches && e.touches.length > 0) {
+      clientX = e.touches[0].clientX; clientY = e.touches[0].clientY;
+    } else {
+      clientX = e.clientX; clientY = e.clientY;
+    }
+    player.targetX = clientX;
+    player.targetY = clientY;
+  }
+
+  window.addEventListener('mousemove', updateTarget);
+  window.addEventListener('touchmove', updateTarget, { passive: false });
+  window.addEventListener('touchstart', updateTarget, { passive: false });
+
+  document.getElementById('startBtn').addEventListener('click', startGame);
+  document.getElementById('restartBtn').addEventListener('click', startGame);
+
+  function startGame() {
+    startHorrorAudio(); // Trigger audio strictly on user interaction
+
+    document.getElementById('menuScreen').style.display = 'none';
+    document.getElementById('deathScreen').style.display = 'none';
+    document.getElementById('gameUI').style.display = 'block';
+    
+    player.x = canvas.width / 2; player.y = canvas.height / 2;
+    player.targetX = canvas.width / 2; player.targetY = canvas.height / 2;
+
+    pugs = [];
+    spawnPug(true);
+
+    startTime = Date.now();
+    pugSpawnTimer = startTime;
+    gameState = 'PLAYING';
+    
+    loop();
+  }
+
+  function die() {
+    gameState = 'DEAD';
+    document.getElementById('deathScreen').style.display = 'flex';
+    document.getElementById('gameUI').style.display = 'none';
+    document.getElementById('finalScore').innerText = `Time alive: ${(survivalTime / 1000).toFixed(2)}s`;
+    
+    // Silence audio on death with a dramatic drop
+    if(mainGain) mainGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.5);
+    
+    ctx.fillStyle = 'rgba(150, 0, 0, 0.8)';
+    ctx.beginPath();
+    ctx.arc(player.x, player.y, 100, 0, Math.PI*2);
+    ctx.fill();
+  }
+
+  function loop() {
+    if (gameState !== 'PLAYING') return;
+
+    ctx.fillStyle = 'rgba(5, 5, 5, 0.6)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    const now = Date.now();
+    survivalTime = now - startTime;
+    document.getElementById('timer').innerText = (survivalTime / 1000).toFixed(2);
+
+    if (now - pugSpawnTimer > 10000) {
+        spawnPug();
+        pugSpawnTimer = now;
+    }
+
+    const speedMultiplier = 1 + (survivalTime / 12000); 
+
+    // --- Dynamic Audio Scaling ---
+    if (audioCtx && heartbeatLFO) {
+        // Increase volume, tension, and heartbeat speed as time passes
+        mainGain.gain.setTargetAtTime(0.1 + (survivalTime / 100000), audioCtx.currentTime, 0.1);
+        heartbeatLFO.frequency.setTargetAtTime(1.2 + (survivalTime / 15000), audioCtx.currentTime, 0.1);
+    }
+
+    // Move Player
+    const pdx = player.targetX - player.x;
+    const pdy = player.targetY - player.y;
+    player.x += pdx * 0.15;
+    player.y += pdy * 0.15;
+
+    player.x = Math.max(player.radius, Math.min(canvas.width - player.radius, player.x));
+    player.y = Math.max(player.radius, Math.min(canvas.height - player.radius, player.y));
+
+    jitterOffset = (Math.random() - 0.5) * (survivalTime / 5000);
+
+    // Draw Player
+    ctx.beginPath();
+    ctx.arc(player.x + jitterOffset, player.y + jitterOffset, player.radius, 0, Math.PI * 2);
+    ctx.fillStyle = '#fffae6';
+    ctx.shadowBlur = 20;
+    ctx.shadowColor = '#fff';
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    // Update & Draw Pugs
+    for (let i = 0; i < pugs.length; i++) {
+        let pug = pugs[i];
+
+        const dx = player.x - pug.x;
+        const dy = player.y - pug.y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+
+        if (dist > 0) {
+            pug.vx += (dx / dist) * (pug.baseAccel * speedMultiplier);
+            pug.vy += (dy / dist) * (pug.baseAccel * speedMultiplier);
+        }
+
+        pug.vx *= pug.friction; pug.vy *= pug.friction;
+        pug.x += pug.vx; pug.y += pug.vy;
+
+        pug.trail.push({x: pug.x, y: pug.y});
+        if (pug.trail.length > 20) pug.trail.shift();
+
+        if (dist < player.radius + pug.radius - 8) die();
+
+        // Draw Blood Trail
+        ctx.beginPath();
+        if (pug.trail.length > 0) {
+            ctx.moveTo(pug.trail[0].x, pug.trail[0].y);
+            for (let j = 1; j < pug.trail.length; j++) {
+                ctx.lineTo(pug.trail[j].x, pug.trail[j].y);
+            }
+        }
+        ctx.strokeStyle = 'rgba(100, 0, 0, 0.7)';
+        ctx.lineWidth = 15;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+        
+        ctx.strokeStyle = 'rgba(200, 0, 0, 0.9)';
+        ctx.lineWidth = 6;
+        ctx.stroke();
+
+        // Draw Demon Pug Photo
+        if (imageLoaded) {
+            ctx.save();
+            ctx.translate(pug.x, pug.y);
+            if (pug.vx < 0) ctx.scale(-1, 1);
+            
+            ctx.beginPath();
+            ctx.arc(0, 0, pug.radius * 1.5, 0, Math.PI * 2);
+            ctx.closePath();
+            ctx.clip();
+
+            ctx.filter = 'contrast(180%) brightness(70%) sepia(100%) hue-rotate(320deg) saturate(400%)';
+            ctx.drawImage(pugImg, -pug.radius * 1.5, -pug.radius * 1.5, pug.radius * 3, pug.radius * 3);
+            ctx.restore();
+        } else {
+            ctx.beginPath();
+            ctx.arc(pug.x, pug.y, pug.radius, 0, Math.PI * 2);
+            ctx.fillStyle = '#cc0000';
+            ctx.fill();
+        }
+    }
+    requestAnimationFrame(loop);
+  }
+</script>
+</body>
+</html>
